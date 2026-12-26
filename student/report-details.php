@@ -9,7 +9,7 @@ $reportId = $report['report_id'];
 $updates = get_report_updates($reportId);
 
 // The database has no "Under Review" status. A report is under review once
-// an admin has opened it, which is stored in reviewed_at.
+// it has been reviewed, which is stored in reviewed_at.
 $steps = ['Submitted', 'Under Review', 'In Progress', 'Resolved'];
 $currentStep = ['In Progress' => 3, 'Resolved' => 4, 'Rejected' => 1][$report['status']]
     ?? ($report['reviewed_at'] ? 2 : 1);

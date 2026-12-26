@@ -25,7 +25,7 @@ This list follows the requirements written in the project brief. It has **not** 
 | User Type | Done | `users.user_type`: student, admin, staff |
 | User Status | Done | `users.user_status`: Active, Not Active |
 | Public registration creates Students only | Done | `register.php` |
-| Secure creation of Admin and Staff | Done | `database/create_account.php` |
+| Secure creation of Staff accounts | Done | `database/create_account.php` |
 | Login with Username and Password | Done | `login.php`. Email is accepted too, as in Figma |
 | Remember Me | Done | Secure cookie, 30 days |
 | Sign Up and Forgot Password links | Done | `login.php` |

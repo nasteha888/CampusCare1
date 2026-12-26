@@ -1,8 +1,8 @@
 # CampusCare – University Problem Reporting System
 
-Students report campus problems, admins review and assign them, and staff resolve them. On screen the system is called **JustCampusCare**, as in the Figma design.
+Students report campus problems and staff resolve the tasks assigned to them. On screen the system is called **JustCampusCare**, as in the Figma design.
 
-This version contains the **Shared Setup** (database, public home page, registration, login, access control and the shared design), the **Student module**, the **Admin module** and the **Staff module**. `COURSEWORK_CHECKLIST.md` shows the status of each coursework requirement.
+This version contains the **Shared Setup** (database, public home page, registration, login, access control and the shared design), the **Student module** and the **Staff module**. `COURSEWORK_CHECKLIST.md` shows the status of each coursework requirement.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ This version contains the **Shared Setup** (database, public home page, registra
 
 **New computer:** in phpMyAdmin create an empty database named `campuscare_db`, select it, and import `database/campuscare_db.sql`.
 
-**You still have the first version** (the `users` table has a `full_name` column): export a backup, then import `database/upgrade_from_first_version.sql`, followed by `database/upgrade_staff_module.sql` if you also want the Admin and Staff modules. The first upgrade keeps your records.
+**You still have the first version** (the `users` table has a `full_name` column): export a backup, then import `database/upgrade_from_first_version.sql`, followed by `database/upgrade_staff_module.sql` if you also want the Staff module. The first upgrade keeps your records.
 
 **You already have the coursework database:** import only `database/upgrade_staff_module.sql`. It adds the staff task columns and backfills existing assignments.
 
@@ -28,7 +28,7 @@ Connection settings are in `config/database.php`. The defaults match XAMPP: host
 
 | Table | Purpose | Linked to |
 |---|---|---|
-| `users` | Students, admins and staff | – |
+| `users` | Students and staff | – |
 | `categories` | Types of problem | – |
 | `reports` | Problems reported by students | `users`, `categories` |
 | `assignments` | Which staff member handles a report | `reports`, `users` |
@@ -46,18 +46,17 @@ Demo accounts:
 | User type | Username | Password |
 |---|---|---|
 | Student | `student` | `Student@2026` |
-| Admin | `admin` | `Admin@2026` |
 | Staff | `staff` | `Staff@2026` |
 
 These passwords are public. Delete the demo accounts before putting the project online.
 
-The registration page creates Student accounts only. Admins create Staff accounts in **Admin → Staff Accounts**. To create the first Admin account, or a Staff account from the command line, run this in a command window in the project folder:
+The registration page creates Student accounts only. Staff accounts are created from the command line, in the project folder:
 
 ```
 C:\xampp\php\php.exe database\create_account.php
 ```
 
-It cannot be opened in a browser. To deactivate an account, set its `user_status` to `Not Active` (admins can do this for staff in **Admin → Staff Accounts**). The user is signed out on the next page they open.
+It cannot be opened in a browser. To deactivate an account, set its `user_status` to `Not Active`. The user is signed out on the next page they open.
 
 ## Login rules
 
@@ -80,38 +79,29 @@ It cannot be opened in a browser. To deactivate an account, set its `user_status
 | `student/profile.php` | Personal details, picture and password |
 | `student/update-image.php` | Sends an update/proof image to the report owner |
 
-## Admin module
-
-| Page | What it does |
-|---|---|
-| `admin/dashboard.php` | Report totals, staff workload and recent completed tasks |
-| `admin/reports.php` | Search and filter all reports |
-| `admin/report-details.php` | Report details, images, updates and staff assignment |
-| `admin/users.php` | Create staff accounts and activate/deactivate them |
-| `admin/staff-progress.php` | Pending, in-progress and completed task counts per staff member |
-| `admin/notifications.php` | Admin notifications |
-
-Assigning a report marks it as reviewed (`reviewed_by`/`reviewed_at`), closes any previous active assignment, notifies the new staff member and the student, and records the change in `updates`.
-
 ## Staff module
 
 | Page | What it does |
 |---|---|
 | `staff/dashboard.php` | Total, pending, in-progress and resolved assigned reports |
+| `staff/available-reports.php` | Open reports with no active assignment; Accept Task assigns one to you |
 | `staff/assigned-reports.php` | Active tasks with search and task-status filter |
 | `staff/report-details.php` | Report details, accept/start/complete actions, comments and proof images |
 | `staff/completed-tasks.php` | Completed active tasks |
 | `staff/task-history.php` | All assignments, including reassigned tasks |
 | `staff/notifications.php` | Staff notifications |
 | `staff/profile.php` | Personal details, picture and password |
+| `staff/add-staff.php` | Create a new staff login (staff only) |
 | `staff/report-image.php`, `staff/update-image.php` | Private image delivery for assigned tasks only |
 
 Staff task status is stored in `assignments.task_status` (`assigned`, `in_progress`, `completed`). The public report status still uses `reports.status`; accepting a task moves a `Pending` report to `In Progress`, and completing it with a proof image moves the report to `Resolved`.
 
+Staff can pick up new work without an admin: **Available Reports** lists open reports that have no active assignment. Accept Task locks the report, creates the assignment for the signed-in staff member, marks the task `in_progress`, moves a `Pending` report to `In Progress`, records an update and notifies the student. Only one staff member can claim a report.
+
 Rules that every module follows:
 
 - **When a report is locked:** a student can edit or delete a report only while it is `Pending` and nobody has reviewed it, been assigned to it or added an update.
-- **Under Review:** this is a step in the timeline, not a status in the database. It shows when `reviewed_at` is filled in, so the Admin module must set `reviewed_by` and `reviewed_at` when an admin reviews a report.
+- **Under Review:** this is a step in the timeline, not a status in the database. It shows when `reviewed_at` is filled in.
 - **Updates:** save each status change or comment in `updates`. The student sees all of them, so do not store private notes there.
 - **Notifications:** add a row to `notifications` when the student should know about a change.
 - **Report images:** `uploads/reports/` is closed to browsers. Other modules need their own page like `student/report-image.php`, with their own access check.
@@ -132,7 +122,7 @@ CampusCare/
 │   ├── campuscare_db.sql   Complete database for a new computer
 │   ├── upgrade_from_first_version.sql
 │   ├── upgrade_staff_module.sql  Adds staff task columns for existing databases
-│   ├── create_account.php  Creates Admin and Staff accounts (command line only)
+│   ├── create_account.php  Creates Staff accounts (command line only)
 │   └── backups/            Database backups. Do not share these files
 ├── includes/
 │   ├── init.php            Load this first on every page
@@ -140,7 +130,6 @@ CampusCare/
 │   ├── functions.php       URLs, messages, form fields, validation, pictures
 │   ├── reports.php         Report queries, rules, form and table
 │   ├── tasks.php           Staff assignments, task status and private images
-│   ├── admin.php           Admin report, staff-account and progress queries
 │   ├── icons.php           Icons from the design
 │   ├── header.php          Start of every page
 │   ├── navigation.php      Public header and horizontal navigation
@@ -148,7 +137,6 @@ CampusCare/
 │   ├── brand.php           Seal and name
 │   └── footer.php          End of every page
 ├── student/                Student module
-├── admin/                  Admin module
 ├── staff/                  Staff module
 ├── uploads/profiles/       Profile pictures
 ├── uploads/reports/        Report images (not open to browsers)
@@ -162,12 +150,12 @@ CampusCare/
 
 ## Adding a module page
 
-Put module pages in `student/`, `admin/` or `staff/`. The expected file names are in `config/app.php`. A sidebar link is grey until its file exists.
+Put module pages in `student/` or `staff/`. The expected file names are in `config/app.php`. A sidebar link is grey until its file exists.
 
 ```php
 <?php
 require_once __DIR__ . '/../includes/init.php';
-require_role('student');            // or 'admin', 'staff', or several types
+require_role('student');            // or 'staff', or several types
 
 $pageTitle = 'My Reports';
 $pageSubtitle = 'Follow the problems you have reported.';
