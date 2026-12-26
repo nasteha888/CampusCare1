@@ -121,7 +121,7 @@ require APP_ROOT . '/includes/header.php';
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="comment">
                     <h2 class="full-width">Add progress update</h2>
-                    <div class="full-width"><?php render_field('comment', 'Comment', 'textarea', [], '', 'off', 'Share progress with the student and admin team.', false, ['maxlength' => 2000, 'placeholder' => 'What work has been done?']); ?></div>
+                    <div class="full-width"><?php render_field('comment', 'Comment', 'textarea', [], '', 'off', 'Share progress with the student and campus team.', false, ['maxlength' => 2000, 'placeholder' => 'What work has been done?']); ?></div>
                     <div class="full-width"><?php render_field('proof_image', 'Progress image (optional)', 'file', [], '', '', 'PNG, JPG or WebP · Up to 5 MB', false); ?></div>
                     <div class="form-buttons full-width">
                         <button type="submit" class="button button-light">Add Update</button>

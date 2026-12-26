@@ -1,6 +1,6 @@
 <?php
 /**
- * Staff task functions. Load this after init.php on staff/admin task pages.
+ * Staff task functions. Load this after init.php on staff task pages.
  *
  * A task is one active row in `assignments`. The report keeps its own public
  * status (Pending, In Progress, Resolved, Rejected); the assignment keeps the
@@ -157,8 +157,64 @@ function find_staff_task_history(int $staffId): array
 }
 
 /**
- * The active task whose report id is in the address. Other staff members,
- * admins and students get the same "not found" answer.
+ * One page of reports nobody is working on yet: still open and without an
+ * active assignment. Oldest first, so the longest-waiting complaint is taken
+ * first. $search looks in the title, category, location, report number and
+ * student. Returns [rows, count, page].
+ */
+function find_available_reports(string $search = ''): array
+{
+    global $conn;
+
+    $where = "r.status NOT IN ('Resolved', 'Rejected')
+        AND NOT EXISTS (SELECT 1 FROM assignments a
+            WHERE a.report_id = r.report_id AND a.is_active = 1)";
+    $values = [];
+
+    if ($search !== '') {
+        $like = '%' . addcslashes($search, '\\%_') . '%';
+        $where .= " AND (r.title LIKE ? OR c.category_name LIKE ? OR r.location LIKE ?
+            OR CONCAT('JC-', r.report_id) LIKE ? OR CONCAT(s.first_name, ' ', s.last_name) LIKE ?)";
+        array_push($values, $like, $like, $like, $like, $like);
+    }
+
+    $from = "FROM reports r
+        JOIN categories c ON c.category_id = r.category_id
+        JOIN users s ON s.user_id = r.student_id
+        WHERE $where";
+
+    $stmt = $conn->prepare("SELECT COUNT(*) $from");
+    $stmt->execute($values);
+    $count = (int) $stmt->fetchColumn();
+    $page = current_page($count);
+
+    $stmt = $conn->prepare(
+        "SELECT r.report_id, r.title, r.location, r.status, r.created_at,
+                c.category_name, CONCAT(s.first_name, ' ', s.last_name) AS student_name $from
+         ORDER BY r.created_at ASC, r.report_id ASC
+         LIMIT " . ROWS_PER_PAGE . ' OFFSET ' . ($page - 1) * ROWS_PER_PAGE
+    );
+    $stmt->execute($values);
+
+    return [$stmt->fetchAll(), $count, $page];
+}
+
+/** Number of open reports with no active assignment. */
+function count_available_reports(): int
+{
+    global $conn;
+
+    return (int) $conn->query(
+        "SELECT COUNT(*) FROM reports r
+         WHERE r.status NOT IN ('Resolved', 'Rejected')
+           AND NOT EXISTS (SELECT 1 FROM assignments a
+               WHERE a.report_id = r.report_id AND a.is_active = 1)"
+    )->fetchColumn();
+}
+
+/**
+ * The active task whose report id is in the address. Other staff members get
+ * the same "not found" answer.
  */
 function require_staff_task(int $staffId): array
 {
@@ -263,6 +319,77 @@ function add_report_update(
     ]);
 
     return (int) $conn->lastInsertId();
+}
+
+/**
+ * Let the staff member take an unassigned report for themselves.
+ * The report row is locked first, so two staff members cannot claim the same
+ * complaint at the same time: the second one waits, then sees the new active
+ * assignment and is refused. Returns ['ok' => bool, 'message' => string].
+ */
+function claim_report_for_staff(int $staffId, int $reportId): array
+{
+    global $conn;
+
+    $conn->beginTransaction();
+    try {
+        $stmt = $conn->prepare('SELECT status, title, student_id FROM reports WHERE report_id = ? FOR UPDATE');
+        $stmt->execute([$reportId]);
+        $report = $stmt->fetch();
+
+        if (!$report) {
+            throw new RuntimeException('That report was not found.');
+        }
+        if (in_array($report['status'], ['Resolved', 'Rejected'], true)) {
+            throw new RuntimeException('That report is closed and cannot be accepted.');
+        }
+
+        $stmt = $conn->prepare('SELECT assignment_id FROM assignments WHERE report_id = ? AND is_active = 1 LIMIT 1');
+        $stmt->execute([$reportId]);
+        if ($stmt->fetchColumn()) {
+            throw new RuntimeException('That report has already been accepted by a staff member.');
+        }
+
+        $stmt = $conn->prepare('SELECT CONCAT(first_name, \' \', last_name) FROM users WHERE user_id = ?');
+        $stmt->execute([$staffId]);
+        $staffName = (string) $stmt->fetchColumn();
+        if ($staffName === '') {
+            throw new RuntimeException('Your staff account was not found.');
+        }
+
+        $oldStatus = $report['status'];
+        $newStatus = $oldStatus === 'Pending' ? 'In Progress' : $oldStatus;
+
+        $conn->prepare(
+            "INSERT INTO assignments (report_id, staff_id, assigned_by, task_status, accepted_at, is_active)
+             VALUES (?, ?, ?, 'in_progress', NOW(), 1)"
+        )->execute([$reportId, $staffId, $staffId]);
+
+        $conn->prepare(
+            'UPDATE reports SET status = ?, reviewed_by = ?, reviewed_at = COALESCE(reviewed_at, NOW())
+             WHERE report_id = ?'
+        )->execute([$newStatus, $staffId, $reportId]);
+
+        add_report_update(
+            $reportId,
+            $staffId,
+            'Task accepted and work started.',
+            null,
+            $newStatus !== $oldStatus ? $oldStatus : null,
+            $newStatus !== $oldStatus ? $newStatus : null
+        );
+        notify_user((int) $report['student_id'], 'Your report ' . report_number($reportId) . ' (' . $report['title'] . ') was accepted by ' . $staffName . '.');
+
+        $conn->commit();
+
+        return ['ok' => true, 'message' => 'Report ' . report_number($reportId) . ' accepted.'];
+    } catch (Throwable $ex) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+
+        return ['ok' => false, 'message' => $ex->getMessage()];
+    }
 }
 
 /**

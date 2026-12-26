@@ -4,8 +4,8 @@
  *
  * Protect a page by calling one of these before any HTML:
  *   require_login();                   any signed-in user
- *   require_role('admin');             one user type
- *   require_role('admin', 'staff');    several user types
+ *   require_role('student');           one user type
+ *   require_role('student', 'staff');  several user types
  */
 
 /* ---------- Session ---------- */
@@ -71,7 +71,7 @@ function attempt_login(string $login, string $password, bool $remember): string
 
     // A username cannot contain @, so it can never match someone's email.
     $stmt = $conn->prepare(
-        'SELECT user_id, password_hash, user_status FROM users WHERE username = ? OR email = ?'
+        'SELECT user_id, password_hash, user_status, user_type FROM users WHERE username = ? OR email = ?'
     );
     $stmt->execute([$login, $login]);
     $user = $stmt->fetch();
@@ -85,6 +85,9 @@ function attempt_login(string $login, string $password, bool $remember): string
     }
     if ($user['user_status'] !== 'Active') {
         return 'Your account is not active. Please contact the university.';
+    }
+    if ($user['user_type'] === 'admin') {
+        return 'Admin access is not available in this version.';
     }
 
     forget_this_browser();

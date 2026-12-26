@@ -35,7 +35,7 @@ require APP_ROOT . '/includes/header.php';
 <?php render_task_table($tasks); ?>
 <?php render_pagination('staff/assigned-reports.php', $page, $taskCount, array_filter(['search' => $search, 'task_status' => $taskStatus], 'strlen')); ?>
 <?php else: ?>
-                <p class="empty-note"><?= ($search . $taskStatus) === '' ? 'You have no assigned reports yet.' : 'No tasks match your search.' ?></p>
+                <p class="empty-note"><?= ($search . $taskStatus) === '' ? 'You have no assigned reports yet. Check Available Reports for new complaints.' : 'No tasks match your search.' ?></p>
 <?php endif; ?>
             </div>
         </section>

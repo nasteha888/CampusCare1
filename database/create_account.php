@@ -1,6 +1,6 @@
 <?php
 /**
- * Creates an Admin or Staff account from the command line:
+ * Creates a Staff account from the command line:
  *   C:\xampp\php\php.exe database\create_account.php
  *
  * It cannot run in a browser, so only someone with access to this computer
@@ -23,10 +23,7 @@ function ask(string $question): string
     return trim((string) fgets(STDIN));
 }
 
-$userType = strtolower(ask('User type (admin or staff)'));
-if (!in_array($userType, ['admin', 'staff'], true)) {
-    exit("Enter admin or staff. No account was created.\n");
-}
+$userType = 'staff';
 
 $account = [
     'first_name'       => ask('First name'),

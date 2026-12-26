@@ -1,5 +1,5 @@
 <?php
-/** One login page for students, admins and staff. */
+/** One login page for students and staff. */
 require_once __DIR__ . '/includes/init.php';
 require_guest();
 
@@ -20,7 +20,7 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf('login.php');
 
-    if (post_text('demo') === 'staff') {
+    if (is_local_demo() && post_text('demo') === 'staff') {
         // Evaluation shortcut: sign in as the seeded staff account.
         $message = attempt_login('staff', 'Staff@2026', false);
         if ($message === '') {
@@ -71,11 +71,13 @@ require APP_ROOT . '/includes/header.php';
             </div>
             <button type="submit" class="button">Login <?= icon('arrow', 17) ?></button>
         </form>
+        <?php if (is_local_demo()): ?>
         <form class="form" method="post" action="<?= e(url('login.php')) ?>" novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="demo" value="staff">
             <button type="submit" class="button button-light">Staff demo <?= icon('user', 17) ?></button>
             <p class="field-note">Evaluation only: signs in as the seeded staff account and opens the staff workspace.</p>
         </form>
+        <?php endif; ?>
         <a class="text-link card-link" href="<?= e(url('register.php')) ?>">Sign Up</a>
 <?php require APP_ROOT . '/includes/footer.php'; ?>

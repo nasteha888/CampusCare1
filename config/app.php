@@ -45,7 +45,6 @@ const ROWS_PER_PAGE = 10;
 /** Dashboard file of each user type, relative to the project folder. */
 const ROLE_DASHBOARDS = [
     'student' => 'student/dashboard.php',
-    'admin'   => 'admin/dashboard.php',
     'staff'   => 'staff/dashboard.php',
 ];
 
@@ -62,16 +61,12 @@ const ROLE_MENUS = [
         ['Notifications', 'student/notifications.php', 'bell'],
         ['My Profile', 'student/profile.php', 'user'],
     ],
-    'admin' => [
-        ['Manage Reports', 'admin/reports.php', 'document'],
-        ['Staff Accounts', 'admin/users.php', 'user'],
-        ['Staff Progress', 'admin/staff-progress.php', 'clock'],
-        ['Notifications', 'admin/notifications.php', 'bell'],
-    ],
     'staff' => [
-        ['Assigned Reports', 'staff/assigned-reports.php', 'document'],
+        ['Available Reports', 'staff/available-reports.php', 'search'],
+        ['My Assigned Reports', 'staff/assigned-reports.php', 'document'],
         ['Completed Tasks', 'staff/completed-tasks.php', 'check'],
         ['Task History', 'staff/task-history.php', 'clock'],
+        ['Add New Staff', 'staff/add-staff.php', 'plus'],
         ['Notifications', 'staff/notifications.php', 'bell'],
         ['Profile', 'staff/profile.php', 'user'],
     ],

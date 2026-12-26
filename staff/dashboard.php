@@ -6,6 +6,7 @@ require_once APP_ROOT . '/includes/tasks.php';
 
 $staff = current_user();
 $reportCounts = count_staff_report_statuses($staff['user_id']);
+$availableCount = count_available_reports();
 [$tasks] = find_staff_tasks($staff['user_id']);
 $recentTasks = array_slice($tasks, 0, 5);
 
@@ -19,7 +20,7 @@ $cards = [
 $pageTitle = 'Dashboard';
 $pageHeading = 'Welcome back, ' . $staff['first_name'];
 $pageSubtitle = 'Here’s the work assigned to you and what needs attention.';
-$pageActions = '<a class="button" href="' . e(url('staff/assigned-reports.php')) . '">' . icon('document', 18) . 'View Assigned Reports</a>';
+$pageActions = '<a class="button button-light" href="' . e(url('staff/available-reports.php')) . '">' . icon('search', 18) . 'Available Reports (' . $availableCount . ')</a> <a class="button" href="' . e(url('staff/assigned-reports.php')) . '">' . icon('document', 18) . 'My Assigned Reports</a>';
 require APP_ROOT . '/includes/header.php';
 ?>
         <div class="stat-cards">
